@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ON-AIR STUDIO | 방송인을 위한 올인원 툴</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Noto Sans KR 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tone.js (타이머 완료 알림음용, 외부 URL 없음) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            studioBg: '#0f1117',
+            studioCard: '#171a24',
+            studioBorder: '#262b3d',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 커스텀 스크롤바 및 은은한 글로우 효과 */
+    body {
+      background-color: #0f1117;
+      color: #f3f4f6;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(167, 139, 250, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(192, 132, 252, 0.08) 0%, transparent 45%);
+      background-attachment: fixed;
+    }
+
+    .glass-card {
+      background: rgba(23, 26, 36, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #c4b5fd 0%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 체크박스 커스텀 스타일 */
+    .custom-checkbox:checked {
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+      border-color: transparent;
+    }
+
+    /* 토스트 애니메이션 */
+    #toast {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-violet-500/30 selection:text-violet-200 pb-12">
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#0f1117]/80 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-500/20">
+          <!-- 방송 아이콘 SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            <span>ON-AIR <span class="gradient-text">STUDIO</span></span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">BETA</span>
+          </h1>
+          <p class="text-xs text-slate-400">방송인을 위한 올인원 준비 & 아이디어 대시보드</p>
+        </div>
+      </div>
+
+      <!-- 탭 네비게이션 -->
+      <nav class="flex p-1 rounded-2xl bg-slate-900/90 border border-white/10 w-full sm:w-auto overflow-x-auto" role="tablist">
+        <button data-tab="nickname" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow-md">
+          ✨ 닉네임 생성기
+        </button>
+        <button data-tab="roulette" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all">
+          🎡 콘텐츠 룰렛
+        </button>
+        <button data-tab="checklist" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all">
+          ✅ 준비 & 타이머
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: 닉네임 & 콘셉트 생성기 -->
+    <!-- ========================================================= -->
+    <section id="tab-nickname" class="tab-panel active">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 왼쪽: 설정 컨트롤 -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="glass-card rounded-3xl p-6 shadow-xl">
+            <h2 class="text-lg font-bold mb-1 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+              방송 분위기 & 키워드 설정
+            </h2>
+            <p class="text-xs text-slate-400 mb-5">원하는 방송 톤과 키워드를 고르면 어울리는 세트를 만들어줘!</p>
+
+            <!-- 분위기 선택 -->
+            <div class="mb-5">
+              <label class="block text-xs font-semibold text-slate-300 mb-2.5">1. 방송 분위기 선택</label>
+              <div id="vibe-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button data-vibe="healing" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-violet-500 bg-violet-500/20 text-violet-200 transition-all">
+                  🌙 잔잔함/힐링
+                </button>
+                <button data-vibe="tension" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-slate-800/60 text-slate-300 hover:border-white/25 transition-all">
+                  🔥 텐션 높음
+                </button>
+                <button data-vibe="game" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-slate-800/60 text-slate-300 hover:border-white/25 transition-all">
+                  🎮 게임
+                </button>
+                <button data-vibe="radio" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-slate-800/60 text-slate-300 hover:border-white/25 transition-all">
+                  📻 소통/라디오
+                </button>
+                <button data-vibe="mystery" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-slate-800/60 text-slate-300 hover:border-white/25 transition-all col-span-2 sm:col-span-2">
+                  👻 공포/미스터리
+                </button>
+              </div>
+            </div>
+
+            <!-- 키워드 입력 & 추천 태그 -->
+            <div class="mb-6">
+              <label for="keyword-input" class="block text-xs font-semibold text-slate-300 mb-2">2. 좋아하는 키워드 입력 (선택)</label>
+              <input
+                id="keyword-input"
+                type="text"
+                placeholder="예: 고양이, 우주, 새벽, 커피..."
+                class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 transition-all"
+              />
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                <span class="text-[11px] text-slate-500 mr-1 self-center">추천:</span>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">고양이</button>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">우주</button>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">새벽</button>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">커피</button>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">구름</button>
+                <button class="keyword-chip text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 hover:bg-violet-500/30 hover:text-violet-200 transition-all border border-white/5">별빛</button>
+              </div>
+            </div>
+
+            <!-- 생성 버튼 -->
+            <button id="generate-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-violet-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              랜덤 콘셉트 조합 뽑기
+            </button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 생성 결과 & 히스토리 -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="glass-card rounded-3xl p-6 shadow-xl relative overflow-hidden">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                추천 방송 콘셉트
+              </h2>
+              <button id="copy-all-btn" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 transition-all">
+                전체 복사하기
+              </button>
+            </div>
+
+            <div class="space-y-4">
+              <!-- 닉네임 결과 카드 -->
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-semibold text-violet-300 uppercase tracking-wider">닉네임 (Nickname)</span>
+                  <p id="res-nickname" class="text-2xl font-extrabold text-white mt-0.5">새벽달 고양이</p>
+                </div>
+                <button data-copy-target="res-nickname" class="copy-btn self-start sm:self-center px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-xs font-semibold text-violet-200 transition-all">
+                  복사하기
+                </button>
+              </div>
+
+              <!-- 오프닝 인사말 결과 카드 -->
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                  <span class="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">오프닝 인사말 (Greeting)</span>
+                  <p id="res-greeting" class="text-sm sm:text-base font-medium text-slate-100 mt-1 leading-relaxed">"어서 와요, 오늘 하루도 수고 많았어요. 잠깐 쉬어가도 괜찮은 새벽 쉼터입니다."</p>
+                </div>
+                <button data-copy-target="res-greeting" class="copy-btn self-start sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-semibold text-cyan-200 transition-all">
+                  복사하기
+                </button>
+              </div>
+
+              <!-- 한 줄 소개글 결과 카드 -->
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                  <span class="text-[11px] font-semibold text-fuchsia-300 uppercase tracking-wider">방송 한 줄 소개글 (Bio)</span>
+                  <p id="res-bio" class="text-sm sm:text-base font-medium text-slate-100 mt-1 leading-relaxed">잔잔한 BGM과 함께 조곤조곤 이야기 나누는 힐링 라디오 채널입니다. 편하게 댓글 남겨주세요.</p>
+                </div>
+                <button data-copy-target="res-bio" class="copy-btn self-start sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-500/30 text-xs font-semibold text-fuchsia-200 transition-all">
+                  복사하기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 최근 생성 기록 -->
+          <div class="glass-card rounded-3xl p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-200">최근 뽑은 조합 기록</h3>
+              <span class="text-[11px] text-slate-500">최대 5개 저장</span>
+            </div>
+            <div id="nickname-history" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <p class="text-xs text-slate-500 py-2">아직 생성 기록이 없어. 왼쪽 버튼을 눌러서 뽑아봐!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: 방송 방향 & 콘텐츠 룰렛 -->
+    <!-- ========================================================= -->
+    <section id="tab-roulette" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- 왼쪽: 룰렛 캔버스 -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 shadow-xl flex flex-col items-center">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              오늘의 방송 콘텐츠 룰렛
+            </h2>
+            <!-- 프리셋 버튼 -->
+            <div class="flex flex-wrap gap-1.5">
+              <button data-preset="default" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/25 text-violet-200 border border-violet-500/40 transition-all">기본</button>
+              <button data-preset="talk" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700 transition-all">소통 중심</button>
+              <button data-preset="game" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700 transition-all">게임 중심</button>
+            </div>
+          </div>
+
+          <!-- 캔버스 컨테이너 (화살표 포함) -->
+          <div class="relative w-full max-w-[360px] aspect-square flex items-center justify-center my-2">
+            <!-- 상단 고정 포인터 -->
+            <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-cyan-300 drop-shadow-[0_0_8px_rgba(103,232,249,0.8)]"></div>
+            <canvas id="roulette-canvas" class="w-full h-full rounded-full shadow-2xl shadow-violet-950/60"></canvas>
+            <!-- 중앙 허브 장식 -->
+            <div class="absolute w-10 h-10 rounded-full bg-[#0f1117] border-4 border-violet-400 shadow-lg flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-cyan-300"></div>
+            </div>
+          </div>
+
+          <button id="spin-btn" class="mt-6 w-full max-w-[320px] py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-base shadow-lg shadow-cyan-500/25 active:scale-[0.98] transition-all">
+            🎲 룰렛 돌리기!
+          </button>
+        </div>
+
+        <!-- 오른쪽: 결과 카드 & 항목 편집 -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- 당첨 결과 및 미니 플랜 카드 -->
+          <div id="roulette-result-card" class="glass-card rounded-3xl p-6 shadow-xl border border-cyan-500/20">
+            <span class="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">오늘의 방송 미션</span>
+            <h3 id="roulette-result-title" class="text-2xl font-extrabold text-white mt-1">룰렛을 돌려보세요!</h3>
+            <p id="roulette-result-plan" class="text-sm text-slate-300 mt-3 leading-relaxed bg-slate-900/70 p-4 rounded-2xl border border-white/5">
+              막막한 방송 방향, 룰렛으로 가볍게 정해봐. 당첨된 주제에 맞는 간단한 진행 플랜도 같이 추천해 줄게.
+            </p>
+          </div>
+
+          <!-- 나만의 항목 추가/삭제 -->
+          <div class="glass-card rounded-3xl p-6 shadow-xl">
+            <h3 class="text-sm font-bold mb-3">룰렛 항목 편집 (자동 저장)</h3>
+            <form id="roulette-add-form" class="flex gap-2 mb-4">
+              <input
+                id="roulette-item-input"
+                type="text"
+                maxlength="16"
+                placeholder="새 항목 입력 (최대 16자)"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-400"
+              />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold shrink-0 transition-all">
+                추가
+              </button>
+            </form>
+            <div id="roulette-items-list" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: 방송 준비 체크리스트 & 타이머 -->
+    <!-- ========================================================= -->
+    <section id="tab-checklist" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- 왼쪽: 체크리스트 -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+              방송 전 필수 체크리스트
+            </h2>
+            <button id="reset-checks-btn" class="text-xs font-semibold text-slate-400 hover:text-cyan-300 transition-all">
+              체크 초기화
+            </button>
+          </div>
+
+          <!-- 진행률 바 -->
+          <div class="mb-5">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-400">준비 진행률</span>
+              <span id="checklist-progress-text" class="font-bold text-cyan-300">0% (0/0)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/5">
+              <div id="checklist-progress-bar" class="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 항목 추가 폼 -->
+          <form id="checklist-add-form" class="flex gap-2 mb-4">
+            <input
+              id="checklist-input"
+              type="text"
+              placeholder="나만의 준비 항목 추가 (예: 조명 켜기)"
+              class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold shrink-0 transition-all">
+              추가
+            </button>
+          </form>
+
+          <!-- 리스트 컨테이너 -->
+          <div id="checklist-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 오른쪽: 카운트다운 타이머 -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 shadow-xl flex flex-col items-center">
+          <h2 class="text-lg font-bold self-start mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            방송 시작 카운트다운
+          </h2>
+
+          <!-- 원형 SVG 타이머 -->
+          <div class="relative w-56 h-56 flex items-center justify-center my-2">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" />
+              <circle
+                id="timer-ring"
+                cx="100"
+                cy="100"
+                r="88"
+                stroke="url(#timerGrad)"
+                stroke-width="10"
+                stroke-linecap="round"
+                fill="none"
+                stroke-dasharray="552.92"
+                stroke-dashoffset="0"
+                class="transition-all duration-500"
+              />
+              <defs>
+                <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#a78bfa" />
+                  <stop offset="100%" stop-color="#22d3ee" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute flex flex-col items-center">
+              <span id="timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-white">05:00</span>
+              <span id="timer-status" class="text-xs font-medium text-slate-400 mt-1">대기 중</span>
+            </div>
+          </div>
+
+          <!-- 시간 프리셋 -->
+          <div class="flex flex-wrap justify-center gap-2 mt-4">
+            <button data-min="3" class="timer-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 transition-all">3분</button>
+            <button data-min="5" class="timer-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/25 text-violet-200 border border-violet-500/40 transition-all">5분</button>
+            <button data-min="10" class="timer-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 transition-all">10분</button>
+            <div class="flex items-center gap-1 bg-slate-900/90 px-2 rounded-xl border border-white/10">
+              <input id="custom-min-input" type="number" min="1" max="120" value="15" class="w-12 bg-transparent text-xs text-center text-white focus:outline-none py-1.5" />
+              <button id="set-custom-min-btn" class="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 pr-1">설정</button>
+            </div>
+          </div>
+
+          <!-- 컨트롤 버튼 -->
+          <div class="grid grid-cols-3 gap-2 w-full mt-6">
+            <button id="timer-start-btn" class="py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-sm font-bold shadow-lg shadow-violet-600/20 active:scale-[0.98] transition-all">
+              시작
+            </button>
+            <button id="timer-pause-btn" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold border border-white/10 active:scale-[0.98] transition-all">
+              일시정지
+            </button>
+            <button id="timer-reset-btn" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold border border-white/10 active:scale-[0.98] transition-all">
+              리셋
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 토스트 알림창 (alert 대체) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900/95 border border-cyan-400/40 text-sm font-semibold text-white shadow-2xl shadow-cyan-500/20 opacity-0 pointer-events-none translate-y-4">
+    알림 메시지
+  </div>
+
+  <script>
+    // =========================================================================
+    // 공통 유틸리티: 토스트 알림 & 클립보드 복사
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function copyText(text, label = '텍스트') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`✅ ${label}가 복사되었어!`);
+      } catch (err) {
+        showToast('⚠️ 복사에 실패했어. 직접 드래그해서 복사해줘!');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 탭 전환 로직
+    // =========================================================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach((b) => {
+          b.className = 'tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all';
+        });
+        btn.className = 'tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow-md';
+
+        tabPanels.forEach((panel) => {
+          panel.classList.remove('active');
+        });
+        document.getElementById(`tab-${target}`).classList.add('active');
+
+        // 룰렛 탭으로 이동할 때 캔버스 리사이즈 보정
+        if (target === 'roulette') {
+          resizeAndDrawRoulette();
+        }
+      });
+    });
+
+    // =========================================================================
+    // TAB 1: 닉네임 & 콘셉트 생성기
+    // =========================================================================
+    const vibeData = {
+      healing: {
+        prefixes: ['새벽달', '조용한', '몽글몽글', '포근한', '구름 위', '은하수', '따뜻한'],
+        suffixes: ['쉼터', '라디오', '산책자', '수집가', '여행자', '다락방'],
+        greetings: [
+          '어서 와요, 오늘 하루도 수고 많았어요. 잠깐 쉬어가도 괜찮은 {nick}의 공간입니다.',
+          '반가워요! 따뜻한 차 한 잔 준비하셨나요? 오늘도 {nick}와 잔잔하게 보내요.',
+          '오늘 밤도 찾아와 줘서 고마워요. 편하게 기대어 들을 수 있는 {nick} 방송 시작할게요.'
+        ],
+        bios: [
+          '잔잔한 BGM과 함께 소소한 이야기를 나누는 {kw} 감성 힐링 방송입니다.',
+          '하루의 끝, 조용히 쉬어갈 수 있는 아늑한 {kw} 라디오 채널입니다.',
+          '시끄럽지 않고 편안한 소통을 지향해요. {kw} 좋아하시는 분들 환영합니다!'
+        ]
+      },
+      tension: {
+        prefixes: ['텐션폭발', '하이텐션', '빛나는', '초긍정', '무한에너지', '불타는'],
+        suffixes: ['대장', '요정', '엔터테이너', '치트키', '폭주기관차', '매니저'],
+        greetings: [
+          '여러분 안녕하세요!! 오늘도 도파민 충전하러 오신 분들, {nick} 방송에 오신 걸 환영합니다!!',
+          '소리 질러~! 오늘 텐션 제대로 올릴 준비 됐죠? {nick} 지금 바로 출발합니다!',
+          '오래 기다리셨죠?! 웃음 보장, 재미 보장 {nick}의 텐션 방송 켰습니다!'
+        ],
+        bios: [
+          '지루할 틈 없는 {kw} 기반 하이텐션 종합 방송! 같이 웃고 떠들어요.',
+          '에너지 넘치는 리액션과 {kw} 콘텐츠로 여러분의 하루를 깨워드립니다!',
+          '들어오면 빠져나갈 수 없는 마성의 {kw} 방송, 팔로우하고 함께 놀아요!'
+        ]
+      },
+      game: {
+        prefixes: ['랭커꿈나무', '피지컬', '즐겜러', '고인물', '뉴비탈출', '프로'],
+        suffixes: ['게이머', '플레이어', '클리어', '공략러', '도전자', '캡틴'],
+        greetings: [
+          '안녕하십니까! 오늘도 레전드 장면 하나 건지러 온 {nick}입니다. 훈수는 살살 부탁드려요!',
+          '자, 게임 켰습니다! 오늘의 목표는 클리어! {nick}의 도전 같이 지켜봐 주세요.',
+          '어서 오세요! 실력은 아직 성장 중이지만 재미만큼은 확실한 {nick}입니다.'
+        ],
+        bios: [
+          '신작 게임부터 {kw} 감성 인디게임까지! 즐겜과 빡겜 사이를 오가는 게임 채널.',
+          '시청자와 함께 호흡하며 {kw}처럼 색다른 플레이를 보여주는 게임 방송입니다.',
+          '클리어할 때까지 멈추지 않는다! {kw} 좋아하는 게이머들 모여라.'
+        ]
+      },
+      radio: {
+        prefixes: ['심야의', '목소리좋은', '수다쟁이', '다정한', '감성', '주파수'],
+        suffixes: ['DJ', '호스트', '친구', '상담소', '이야기꾼', '보이스'],
+        greetings: [
+          '지금 이 시간, 여러분의 곁을 채워드릴 DJ {nick}입니다. 오늘 어떤 하루 보내셨나요?',
+          '안녕~ 오늘도 할 말이 산더미처럼 쌓였어요! {nick}의 수다방 문 열었습니다.',
+          '사연과 고민, 소소한 일상 모두 환영합니다. {nick}와 함께하는 소통 라디오 시작할게요.'
+        ],
+        bios: [
+          '{kw}처럼 편안한 목소리로 소통하고 고민을 나누는 심야 라디오 방송.',
+          '댓글 하나하나 놓치지 않고 읽어드리는 따뜻한 {kw} 소통 채널입니다.',
+          '혼자 있기 심심할 때 언제든 놀러 오세요! {kw} 테마 토크 진행 중.'
+        ]
+      },
+      mystery: {
+        prefixes: ['안개 속', '미스터리', '비밀의', '속삭이는', '그림자', '기묘한'],
+        suffixes: ['탐정', '관찰자', '기록관', '안내자', '수사관', '목격자'],
+        greetings: [
+          '...들리시나요? 오늘 밤도 기묘한 이야기를 들려드릴 {nick}입니다. 불은 끄고 보셔도 좋습니다.',
+          '어서 오세요, 용기 있는 분들이군요. 오늘 파헤쳐 볼 {nick}의 비밀 기록을 열어보겠습니다.',
+          '조용히... 지금부터 시작됩니다. {nick}와 함께 미지의 세계로 들어가 보죠.'
+        ],
+        bios: [
+          '오싹한 공포 게임과 {kw} 괴담·미스터리를 깊이 있게 다루는 심야 채널.',
+          '설명할 수 없는 기묘한 이야기들과 {kw}의 비밀을 함께 추적합니다.',
+          '혼자 보기 무서울 땐 채팅창으로 모여주세요. 공포/미스터리 전문 방송.'
+        ]
+      }
+    };
+
+    const defaultKeywords = ['고양이', '우주', '새벽', '커피', '구름', '별빛', '레트로', '비 오는 날'];
+    let selectedVibe = 'healing';
+    let nicknameHistory = [];
+
+    const vibeBtns = document.querySelectorAll('.vibe-btn');
+    vibeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedVibe = btn.dataset.vibe;
+        vibeBtns.forEach((b) => {
+          b.classList.remove('border-violet-500', 'bg-violet-500/20', 'text-violet-200');
+          b.classList.add('border-white/10', 'bg-slate-800/60', 'text-slate-300');
+        });
+        btn.classList.remove('border-white/10', 'bg-slate-800/60', 'text-slate-300');
+        btn.classList.add('border-violet-500', 'bg-violet-500/20', 'text-violet-200');
+      });
+    });
+
+    document.querySelectorAll('.keyword-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.getElementById('keyword-input').value = chip.textContent.trim();
+      });
+    });
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('nickname-history');
+      if (nicknameHistory.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 py-2">아직 생성 기록이 없어. 왼쪽 버튼을 눌러서 뽑아봐!</p>';
+        return;
+      }
+      container.innerHTML = nicknameHistory.map((item) => `
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-white/5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-violet-200 truncate">${item.nick}</p>
+            <p class="text-[11px] text-slate-400 truncate">${item.bio}</p>
+          </div>
+          <button onclick="copyText('${item.nick.replace(/'/g, "\\'")}', '닉네임')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">복사</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('generate-btn').addEventListener('click', () => {
+      const data = vibeData[selectedVibe];
+      const rawKw = document.getElementById('keyword-input').value.trim();
+      const kw = rawKw || pickRandom(defaultKeywords);
+      const prefix = pickRandom(data.prefixes);
+      const suffix = pickRandom(data.suffixes);
+
+      const nick = Math.random() > 0.4 ? `${prefix} ${kw}` : `${kw} ${suffix}`;
+      const greeting = pickRandom(data.greetings).replace(/\{nick\}/g, nick);
+      const bio = pickRandom(data.bios).replace(/\{kw\}/g, kw);
+
+      document.getElementById('res-nickname').textContent = nick;
+      document.getElementById('res-greeting').textContent = `"${greeting}"`;
+      document.getElementById('res-bio').textContent = bio;
+
+      nicknameHistory.unshift({ nick, greeting, bio });
+      if (nicknameHistory.length > 5) nicknameHistory.pop();
+      renderHistory();
+      showToast('✨ 새로운 방송 콘셉트를 뽑았어!');
+    });
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = document.getElementById(btn.dataset.copyTarget).textContent.trim();
+        copyText(text, '항목');
+      });
+    });
+
+    document.getElementById('copy-all-btn').addEventListener('click', () => {
+      const nick = document.getElementById('res-nickname').textContent.trim();
+      const greeting = document.getElementById('res-greeting').textContent.trim();
+      const bio = document.getElementById('res-bio').textContent.trim();
+      copyText(`[닉네임] ${nick}\n[오프닝 인사말] ${greeting}\n[한 줄 소개] ${bio}`, '전체 세트');
+    });
+
+    // =========================================================================
+    // TAB 2: 방송 방향 & 콘텐츠 룰렛 (Canvas)
+    // =========================================================================
+    const ROULETTE_STORAGE_KEY = 'onair_studio_roulette_items';
+    const roulettePresets = {
+      default: ['잔잔한 소통', '신작 게임 찍먹', '시청자 참여 게임', '노래/플리 공유', 'Q&A 토크', '코딩/작업방', '추억의 게임'],
+      talk: ['잔잔한 소통', '고민 상담소', 'Q&A 토크', '이상형 월드컵', '노래/플리 공유', '썰 풀기'],
+      game: ['신작 게임 찍먹', '공포 게임 도전', '시청자 참여 게임', '추억의 게임', '스피드런 챌린지', '인디 게임 탐방']
+    };
+
+    const roulettePlans = {
+      '잔잔한 소통': '1) 오늘 있었던 소소한 일 이야기하기 → 2) 시청자 저녁/야식 메뉴 토크 → 3) 잔잔한 BGM과 마무리 인사',
+      '신작 게임 찍먹': '1) 상점 페이지 함께 구경하기 → 2) 튜토리얼~첫 보스까지 플레이 → 3) 솔직한 한 줄 평 남기기',
+      '시청자 참여 게임': '1) 간단한 룰 설명 & 참가 신청 받기 → 2) 3판 2선승 미니게임 → 3) 우승자 칭찬 & 단체 마무리',
+      '노래/플리 공유': '1) 오늘 기분에 맞는 테마 정하기 → 2) 시청자 추천곡 같이 듣기 → 3) 나만의 인생 플리 소개',
+      'Q&A 토크': '1) 방송/취향 관련 질문 10개 답변 → 2) 채팅창 실시간 질문 타임 → 3) 다음 방송 예고',
+      '코딩/작업방': '1) 오늘 끝낼 작은 목표 1개 선언 → 2) 25분 집중 / 5분 소통 반복 → 3) 완성 화면 함께 구경하기',
+      '추억의 게임': '1) 그 시절 감성 BGM으로 오프닝 → 2) 기억 더듬으며 플레이 → 3) 시청자와 추억 토크'
+    };
+
+    const sliceColors = ['#7c3aed', '#0891b2', '#9333ea', '#0284c7', '#6366f1', '#0d9488', '#a855f7'];
+    let rouletteItems = JSON.parse(localStorage.getItem(ROULETTE_STORAGE_KEY)) || [...roulettePresets.default];
+    let currentAngle = 0;
+    let isSpinning = false;
+
+    const canvas = document.getElementById('roulette-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function saveRouletteItems() {
+      localStorage.setItem(ROULETTE_STORAGE_KEY, JSON.stringify(rouletteItems));
+    }
+
+    function resizeAndDrawRoulette() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.max(rect.width, 260);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawRoulette(size);
+    }
+
+    function drawRoulette(size = canvas.getBoundingClientRect().width || 340) {
+      const center = size / 2;
+      const radius = center - 6;
+      const count = rouletteItems.length;
+      ctx.clearRect(0, 0, size, size);
+
+      if (count === 0) return;
+      const arc = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const angle = currentAngle + i * arc;
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, angle, angle + arc);
+        ctx.closePath();
+        ctx.fillStyle = sliceColors[i % sliceColors.length];
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f1117';
+        ctx.stroke();
+
+        // 텍스트 그리기
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(angle + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${Math.max(11, Math.min(14, size / 25))}px "Noto Sans KR", sans-serif`;
+        const label = rouletteItems[i].length > 9 ? rouletteItems[i].slice(0, 8) + '…' : rouletteItems[i];
+        ctx.fillText(label, radius - 18, 5);
+        ctx.restore();
+      }
+    }
+
+    function renderRouletteItemsList() {
+      const container = document.getElementById('roulette-items-list');
+      container.innerHTML = rouletteItems.map((item, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-xs font-medium text-slate-200">
+          ${item}
+          <button onclick="removeRouletteItem(${idx})" class="text-slate-400 hover:text-rose-400 font-bold leading-none" title="삭제">×</button>
+        </span>
+      `).join('');
+    }
+
+    window.removeRouletteItem = function (idx) {
+      if (rouletteItems.length <= 2) {
+        showToast('⚠️ 룰렛에는 최소 2개 이상의 항목이 필요해!');
+        return;
+      }
+      rouletteItems.splice(idx, 1);
+      saveRouletteItems();
+      renderRouletteItemsList();
+      drawRoulette();
+    };
+
+    document.getElementById('roulette-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('roulette-item-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (rouletteItems.length >= 12) {
+        showToast('⚠️ 항목은 최대 12개까지 넣을 수 있어!');
+        return;
+      }
+      rouletteItems.push(val);
+      input.value = '';
+      saveRouletteItems();
+      renderRouletteItemsList();
+      drawRoulette();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        rouletteItems = [...roulettePresets[key]];
+        saveRouletteItems();
+        renderRouletteItemsList();
+        drawRoulette();
+
+        document.querySelectorAll('.preset-btn').forEach((b) => {
+          b.className = 'preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700 transition-all';
+        });
+        btn.className = 'preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/25 text-violet-200 border border-violet-500/40 transition-all';
+        showToast(`🎡 '${btn.textContent}' 테마로 변경했어!`);
+      });
+    });
+
+    document.getElementById('spin-btn').addEventListener('click', () => {
+      if (isSpinning || rouletteItems.length === 0) return;
+      isSpinning = true;
+      const startAngle = currentAngle;
+      const extraRotation = (Math.PI * 2) * (5 + Math.random() * 4);
+      const duration = 3600;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // easeOutCubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        currentAngle = startAngle + extraRotation * eased;
+        drawRoulette();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          // 상단(12시, -Math.PI / 2) 포인터 기준 당첨 계산
+          const count = rouletteItems.length;
+          const arc = (Math.PI * 2) / count;
+          const normalized = ((Math.PI * 1.5 - (currentAngle % (Math.PI * 2))) + Math.PI * 2) % (Math.PI * 2);
+          const winningIndex = Math.floor(normalized / arc) % count;
+          const winner = rouletteItems[winningIndex];
+
+          document.getElementById('roulette-result-title').textContent = `🎉 ${winner}`;
+          const plan = roulettePlans[winner] || `1) '${winner}' 주제 소개 및 인사 → 2) 시청자와 함께 본격 진행 (40~60분) → 3) 소감 나눔 및 마무리`;
+          document.getElementById('roulette-result-plan').textContent = plan;
+          showToast(`🎯 오늘의 주제는 '${winner}'!`);
+        }
+      }
+      requestAnimationFrame(animate);
+    });
+
+    // =========================================================================
+    // TAB 3: 방송 준비 체크리스트 & 타이머
+    // =========================================================================
+    const CHECKLIST_STORAGE_KEY = 'onair_studio_checklist';
+    const defaultChecklist = [
+      { id: 1, text: '마이크 / 오디오 입력 레벨 체크', done: false },
+      { id: 2, text: '화면 / 송출 해상도 및 프레임 확인', done: false },
+      { id: 3, text: '채팅창 오버레이 정상 작동 확인', done: false },
+      { id: 4, text: 'BGM 볼륨 조절 (목소리 안 묻히게)', done: false },
+      { id: 5, text: '방송 제목 · 카테고리 · 태그 설정', done: false },
+      { id: 6, text: '물 / 간단한 간식 준비', done: false },
+      { id: 7, text: '휴대폰 및 PC 방해 금지 모드(알림 끄기)', done: false }
+    ];
+
+    let checklist = JSON.parse(localStorage.getItem(CHECKLIST_STORAGE_KEY)) || defaultChecklist;
+
+    function saveChecklist() {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklist));
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const total = checklist.length;
+      const doneCount = checklist.filter((item) => item.done).length;
+      const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+      document.getElementById('checklist-progress-text').textContent = `${pct}% (${doneCount}/${total})`;
+      document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+
+      if (total === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">체크리스트가 비어 있어. 위에서 항목을 추가해 봐!</p>';
+        return;
+      }
+
+      container.innerHTML = checklist.map((item) => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all ${item.done ? 'bg-violet-500/10 border-violet-500/30' : 'bg-slate-900/70 border-white/5 hover:border-white/15'}">
+          <label class="flex items-center gap-3 flex-1 cursor-pointer select-none">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCheckItem(${item.id})" class="custom-checkbox appearance-none w-5 h-5 rounded-lg border-2 border-slate-500 cursor-pointer transition-all shrink-0 flex items-center justify-center" />
+            <span class="text-sm font-medium transition-all ${item.done ? 'line-through text-slate-500' : 'text-slate-100'}">${item.text}</span>
+          </label>
+          <button onclick="deleteCheckItem(${item.id})" class="text-slate-500 hover:text-rose-400 text-lg leading-none px-1" title="삭제">×</button>
+        </div>
+      `).join('');
+    }
+
+    window.toggleCheckItem = function (id) {
+      checklist = checklist.map((item) => item.id === id ? { ...item, done: !item.done } : item);
+      saveChecklist();
+      renderChecklist();
+    };
+
+    window.deleteCheckItem = function (id) {
+      checklist = checklist.filter((item) => item.id !== id);
+      saveChecklist();
+      renderChecklist();
+    };
+
+    document.getElementById('checklist-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('checklist-input');
+      const val = input.value.trim();
+      if (!val) return;
+      checklist.push({ id: Date.now(), text: val, done: false });
+      input.value = '';
+      saveChecklist();
+      renderChecklist();
+    });
+
+    document.getElementById('reset-checks-btn').addEventListener('click', () => {
+      checklist = checklist.map((item) => ({ ...item, done: false }));
+      saveChecklist();
+      renderChecklist();
+      showToast('🔄 모든 체크를 초기화했어!');
+    });
+
+    // 카운트다운 타이머 로직
+    const RING_CIRCUMFERENCE = 552.92;
+    let totalSeconds = 300;
+    let remainingSeconds = 300;
+    let timerInterval = null;
+
+    function updateTimerUI() {
+      const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const s = String(remainingSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+      const offset = totalSeconds > 0 ? RING_CIRCUMFERENCE * (1 - remainingSeconds / totalSeconds) : 0;
+      document.getElementById('timer-ring').style.strokeDashoffset = offset;
+    }
+
+    function playCompletionSound() {
+      try {
+        if (window.Tone) {
+          Tone.start();
+          const synth = new Tone.Synth().toDestination();
+          synth.triggerAttackRelease('C5', '8n', Tone.now());
+          synth.triggerAttackRelease('E5', '8n', Tone.now() + 0.15);
+          synth.triggerAttackRelease('G5', '4n', Tone.now() + 0.3);
+        }
+      } catch (e) {
+        // 오디오 차단 환경 무시
+      }
+    }
+
+    function setTimerMinutes(mins) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      totalSeconds = mins * 60;
+      remainingSeconds = totalSeconds;
+      document.getElementById('timer-status').textContent = '대기 중';
+      updateTimerUI();
+    }
+
+    document.querySelectorAll('.timer-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTimerMinutes(parseInt(btn.dataset.min, 10));
+        document.querySelectorAll('.timer-preset-btn').forEach((b) => {
+          b.className = 'timer-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 transition-all';
+        });
+        btn.className = 'timer-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/25 text-violet-200 border border-violet-500/40 transition-all';
+      });
+    });
+
+    document.getElementById('set-custom-min-btn').addEventListener('click', () => {
+      const val = parseInt(document.getElementById('custom-min-input').value, 10);
+      if (isNaN(val) || val < 1 || val > 120) {
+        showToast('⚠️ 1~120분 사이로 입력해줘!');
+        return;
+      }
+      setTimerMinutes(val);
+      showToast(`⏱️ 타이머를 ${val}분으로 설정했어!`);
+    });
+
+    document.getElementById('timer-start-btn').addEventListener('click', () => {
+      if (timerInterval || remainingSeconds <= 0) return;
+      document.getElementById('timer-status').textContent = '카운트다운 중...';
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        updateTimerUI();
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          document.getElementById('timer-status').textContent = '준비 완료!';
+          playCompletionSound();
+          showToast('🎉 방송 시작 준비 완료! 온에어 가자!');
+        }
+      }, 1000);
+    });
+
+    document.getElementById('timer-pause-btn').addEventListener('click', () => {
+      if (!timerInterval) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById('timer-status').textContent = '일시정지';
+    });
+
+    document.getElementById('timer-reset-btn').addEventListener('click', () => {
+      setTimerMinutes(totalSeconds / 60);
+    });
+
+    // 초기화
+    window.addEventListener('load', () => {
+      renderRouletteItemsList();
+      resizeAndDrawRoulette();
+      renderChecklist();
+      updateTimerUI();
+    });
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('tab-roulette').classList.contains('active')) {
+        resizeAndDrawRoulette();
+      }
+    });
+  </script>
+</body>
+</html>
